@@ -1,0 +1,83 @@
+{
+  // "ascii": tiles move - a turning spinner and a flowing block wave while omp works, arrows closing
+  // in on a prompt, a sparkle when a turn finishes, a countdown bar on the tap-to-step Model key, and a
+  // little ASCII art on the empty states. "plain": none of it; a working tile shows three dots.
+  "style": "ascii",
+
+  // The gauge along the top of each tile: how full the context window is (omp's own
+  // ctx.getContextUsage()). Yellow past 80%.
+  "showContext": true,
+
+  // Buzzes on an MX Master 4 (remappable per event in Options+ > Haptic feedback).
+  // A turn shorter than minTurnSeconds finishing is not announced - you are still watching it.
+  "haptics": { "attention": true, "done": true, "error": true, "minTurnSeconds": 20 },
+
+  // A tone from your Mac when a session stops: `times` of them, and then quiet.
+  //   attention  it is blocked on you - an approval, a question, a plan review
+  //   done       its turn finished, and it is your move
+  //   error      its turn died - a provider error (Ollama not answering, a model that failed to load,
+  //              Claude overloaded or rate-limited)
+  //   gone       its omp process went away mid-turn - crashed, or killed
+  //   minTurnSeconds  a turn shorter than this finishing is silent. 0: every turn sounds
+  //   times      how many tones a stop gets, up to 20; 0 for none at all
+  //   every      seconds from the start of one tone to the start of the next, 0.2 to 10
+  //   sound      a macOS alert sound by name - Glass, Ping, Hero, Funk, Sosumi, Submarine, Morse,
+  //              Tink, Basso (/System/Library/Sounds, or your own .aiff in ~/Library/Sounds) - or
+  //              the path of any audio file
+  //   volume     1 plays the sound as recorded; 0.5 is quieter, 2 louder, 4 the most
+  "beep": { "attention": true, "done": true, "error": true, "gone": true, "minTurnSeconds": 0, "times": 2, "every": 0.7, "sound": "Glass", "volume": 1 },
+
+  // The Sessions folder.
+  //   focusOnOpen  pressing a session also switches Orca to its terminal (false: just open its page)
+  "sessions": { "focusOnOpen": true },
+
+  // The Model key and the Models folder. Left empty, they offer every model omp says the session can
+  // use: the Claude models first - only the newest of each family (Opus, Sonnet, Haiku, ...), plus any
+  // a session is on - then your Ollama models from ~/.omp/agent/models.yml and anything else signed
+  // in, in omp's own order, 16 at most. List models here to choose which, in what order, and how they look:
+  //   id     "provider/id" exactly as omp names it, e.g. "ollama/qwen3.8:27b", "anthropic/claude-sonnet-4-5"
+  //   label  what the key shows (defaults to the id without "ollama/"; a Claude id reads "Sonnet 4.5")
+  //   color  "violet" | "blue" | "coral" | "green" | "amber" | "red" | "purple"
+  // Example:
+  //   "models": [
+  //     { "id": "anthropic/claude-opus-4-5", "color": "coral" },
+  //     { "id": "anthropic/claude-sonnet-4-5", "color": "amber" },
+  //     { "id": "ollama/qwen3.8:27b", "label": "Qwen 27B", "color": "violet" },
+  //     { "id": "ollama/gemma4:latest", "label": "Gemma 4", "color": "green" }
+  //   ]
+  "models": [],
+
+  // The Apps folder.
+  //   pinned         bundle ids that always come first, in this order - keys you can learn
+  //   hidden         bundle ids never shown
+  //   order          "recent" (like Cmd-Tab), "launch" or "name" - for everything that is not pinned
+  //   closeOnSwitch  pressing an app closes the folder
+  "apps": {
+    "pinned": ["com.stablyai.orca"],
+    "hidden": [],
+    "order": "recent",
+    "closeOnSwitch": true
+  },
+
+  // The command keys on every session's page. Up to 12: the first three are the page's bottom row -
+  // where the answers go while the session is blocked - and the rest follow. Sent to that session's
+  // Orca terminal directly, whatever app is in front.
+  //   text    sent exactly as written
+  //   submit  press Return afterwards. Off is for something you finish by hand: "/compact " with a
+  //           trailing space and no submit lets you add your own instructions before sending
+  //   key     "escape" interrupts instead of typing
+  //   color   "green" | "amber" | "red" | "coral" | "purple" | "blue" | "violet", default neutral
+  //   icon    drawn above the label. Left out, the key gets one for what it does (Escape, Compact,
+  //           Clear, Continue, else Send); "none" is a bare label; or any name from
+  //           plugin/src/package/actionicons - Allow, Deny, Apps, Models, Sessions, OpenApp, ...
+  //   id      optional name of your choosing. A key you have placed from "Commands" in Options+ is
+  //           remembered by its id, or without one by what it does - so relabelling never unbinds it
+  // The same keys are published under "Commands" in Options+ for your home page.
+  "keys": [
+    { "label": "esc",      "key": "escape" },
+    { "label": "/compact", "text": "/compact", "submit": true },
+    { "label": "/todo",    "text": "/todo",    "submit": true },
+    { "label": "continue", "text": "continue", "submit": true },
+    { "label": "/new",     "text": "/new",     "submit": false, "color": "red" }
+  ]
+}

@@ -1,0 +1,100 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Builds three things into ../bin/<Configuration>/, which is the shape Logi Plugin Service expects
+    of a plugin folder:
+
+        bin/OmpDeckPlugin.dll        this project
+        bin/deck-apps                the Swift app-watcher in ../../helper
+        metadata/, events/           copied from ./package
+
+    and then, unless NoPluginLink=true, tells the service where that folder is and asks it to reload.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>OmpDeckPlugin</AssemblyName>
+    <RootNamespace>Loupedeck.OmpDeckPlugin</RootNamespace>
+
+    <!-- The service loads the DLL by path; it wants no deps.json and no framework sub-folder. -->
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+    <PluginId>OmpDeck</PluginId>
+    <ServiceApp>/Applications/Utilities/LogiPluginService.app</ServiceApp>
+    <ServicePlugins>$(HOME)/Library/Application Support/Logi/LogiPluginService/Plugins</ServicePlugins>
+    <RepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../'))</RepoRoot>
+    <PluginFolder>$(RepoRoot)plugin/bin/$(Configuration)/</PluginFolder>
+    <OutputPath>$(PluginFolder)bin/</OutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <!-- Compiled against the service's own PluginApi.dll and never shipped with a copy of it: a
+       plugin folder that contains one is refused. -->
+  <ItemGroup>
+    <Reference Include="PluginApi" HintPath="$(ServiceApp)/Contents/MonoBundle/PluginApi.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="DeckHelper" AfterTargets="Build"
+          Inputs="$(RepoRoot)helper/deck-apps.swift" Outputs="$(OutputPath)deck-apps">
+    <Exec Command="/usr/bin/swiftc -O &quot;$(RepoRoot)helper/deck-apps.swift&quot; -o &quot;$(OutputPath)deck-apps&quot;" />
+  </Target>
+
+  <Target Name="DeckPackage" AfterTargets="DeckHelper">
+    <ItemGroup>
+      <PackageFile Include="package/**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PackageFile)" DestinationFiles="@(PackageFile->'$(PluginFolder)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!--
+    The host draws an action's icon - in the Options+ action list and, for a folder, on the folder's
+    own key - from actionicons/<full action name>.svg and actionsymbols/<the same>.svg, with no
+    fallback: a dynamic folder is "DynamicFolder#Loupedeck.OmpDeckPlugin.SessionsFolder", a
+    command "Loupedeck.OmpDeckPlugin.AllowCommand". The icons are kept under plain names, which
+    the plugin draws on keys by, and copied out under the names the host wants.
+  -->
+  <ItemGroup>
+    <ActionIcon Include="package/actionicons/Sessions.svg" Action="DynamicFolder#Loupedeck.OmpDeckPlugin.SessionsFolder" />
+    <ActionIcon Include="package/actionicons/Sessions.svg" Action="DynamicFolderCommand#Loupedeck.OmpDeckPlugin.SessionsFolder" />
+    <ActionIcon Include="package/actionicons/Apps.svg" Action="DynamicFolder#Loupedeck.OmpDeckPlugin.AppSwitcherFolder" />
+    <ActionIcon Include="package/actionicons/Apps.svg" Action="DynamicFolderCommand#Loupedeck.OmpDeckPlugin.AppSwitcherFolder" />
+    <ActionIcon Include="package/actionicons/Models.svg" Action="DynamicFolder#Loupedeck.OmpDeckPlugin.ModelsFolder" />
+    <ActionIcon Include="package/actionicons/Models.svg" Action="DynamicFolderCommand#Loupedeck.OmpDeckPlugin.ModelsFolder" />
+    <ActionIcon Include="package/actionicons/Overview.svg" Action="Loupedeck.OmpDeckPlugin.OverviewCommand" />
+    <ActionIcon Include="package/actionicons/Next.svg" Action="Loupedeck.OmpDeckPlugin.NextCommand" />
+    <ActionIcon Include="package/actionicons/Slot.svg" Action="Loupedeck.OmpDeckPlugin.SessionSlotCommand" />
+    <ActionIcon Include="package/actionicons/NeedsMe.svg" Action="Loupedeck.OmpDeckPlugin.NeedsMeCommand" />
+    <ActionIcon Include="package/actionicons/Working.svg" Action="Loupedeck.OmpDeckPlugin.WorkingCommand" />
+    <ActionIcon Include="package/actionicons/Allow.svg" Action="Loupedeck.OmpDeckPlugin.AllowCommand" />
+    <ActionIcon Include="package/actionicons/Deny.svg" Action="Loupedeck.OmpDeckPlugin.DenyCommand" />
+    <ActionIcon Include="package/actionicons/Models.svg" Action="Loupedeck.OmpDeckPlugin.ModelCommand" />
+    <ActionIcon Include="package/actionicons/Send.svg" Action="Loupedeck.OmpDeckPlugin.ConfiguredKeyCommand" />
+    <ActionIcon Include="package/actionicons/Send.svg" Action="Loupedeck.OmpDeckPlugin.SendToOmpCommand" />
+    <ActionIcon Include="package/actionicons/OpenApp.svg" Action="Loupedeck.OmpDeckPlugin.OpenAppCommand" />
+  </ItemGroup>
+
+  <Target Name="DeckActionIcons" AfterTargets="DeckPackage">
+    <Copy SourceFiles="@(ActionIcon)" DestinationFiles="@(ActionIcon->'$(PluginFolder)actionicons/%(Action).svg')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ActionIcon)" DestinationFiles="@(ActionIcon->'$(PluginFolder)actionsymbols/%(Action).svg')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="DeckInstall" AfterTargets="DeckActionIcons" Condition="'$(NoPluginLink)' != 'true'">
+    <MakeDir Directories="$(ServicePlugins)" />
+    <WriteLinesToFile File="$(ServicePlugins)/$(AssemblyName).link" Lines="$(PluginFolder)" Overwrite="true" />
+    <Exec Command="open loupedeck:plugin/$(PluginId)/reload" ContinueOnError="true" StandardOutputImportance="low" />
+    <Message Importance="high" Text="$(PluginId) -> $(PluginFolder)" />
+  </Target>
+
+  <Target Name="DeckUninstall" AfterTargets="Clean">
+    <Delete Files="$(ServicePlugins)/$(AssemblyName).link" />
+    <RemoveDir Directories="$(PluginFolder)" />
+  </Target>
+
+</Project>

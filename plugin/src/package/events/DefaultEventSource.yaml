@@ -1,0 +1,12 @@
+displayName: MX Keypad Orca omp
+description: What your omp sessions are doing
+events:
+    - name: needsAttention
+      displayName: omp needs you
+      description: An omp session is blocked on an approval, a question or a plan review
+    - name: turnDone
+      displayName: omp finished
+      description: An omp session finished a long turn
+    - name: sessionError
+      displayName: omp errored
+      description: An omp session stopped on an error

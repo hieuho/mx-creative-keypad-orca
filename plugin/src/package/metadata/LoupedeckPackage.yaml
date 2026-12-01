@@ -1,0 +1,30 @@
+type: plugin4
+# Internal id. Options+ binds placed keys to it, so it stays put.
+name: OmpDeck
+displayName: MX Keypad Orca omp
+description: |
+  Live status tiles for every omp session running in Orca on the MX Creative Keypad: jump to a
+  session's terminal, answer its approvals, questions and plan reviews, switch its Claude or Ollama model,
+  interrupt it, and feel it finish on an MX Master 4.
+pluginFileName: OmpDeckPlugin.dll
+version: 1.0.0
+author: hho
+copyright: Copyright © 2026. MIT licensed.
+
+# macOS only: focus and input go through the orca CLI and `open`.
+pluginFolderMac: bin
+
+supportedDevices:
+    - MxCreativeKeypad
+
+pluginCapabilities:
+    - HasNoApplication
+    - HasHapticMapping
+
+# The plugin is a .NET 10 assembly; Logi Plugin Service hosts that runtime from version 6.4.
+minimumLoupedeckVersion: 6.4
+
+license: MIT
+# Forked from this project; the keypad layer is its work.
+homePageUrl: https://github.com/hshekhar-git/mx-keypad-warp-claude-code
+supportPageUrl: https://github.com/hshekhar-git/mx-keypad-warp-claude-code/issues
